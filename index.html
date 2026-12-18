@@ -14698,7 +14698,11 @@ Object.assign(I18N_DICT.zh,{
   'p2p.bad_code':'这不是这个游戏的二维码','p2p.handoff':'已把朋友的回复交给房主页面，可以关掉这一页。',
   'p2p.handoff_none':'没找到房主页面：请回到原来的页面，在「没法扫码？」里粘贴下面这段回复码。',
   'p2p.no_webrtc':'这个浏览器不支持手机直连，只能和机器人练习','p2p.restore':'已恢复上一局：请点「重新邀请」让朋友再扫一次码',
-  'p2p.not_ready':'还没准备好，请稍等','p2p.wait_conn':'等待朋友连接…'
+  'p2p.not_ready':'还没准备好，请稍等','p2p.wait_conn':'等待朋友连接…',
+  'p2p.wait_scan':'等房主扫这个码…','p2p.checking':'两台手机正在互相连接…',
+  'p2p.failed':'两台手机连不上','p2p.fail_tips':'试试：① 确认两台手机连的是同一个 Wi-Fi（不是一个 Wi-Fi、一个移动数据）；② 有的路由器（尤其是公共 Wi-Fi、访客网络）不让设备之间互相连接——换成一台手机开「个人热点」，另一台连上它，最稳；③ 两边都允许网页使用相机后，点「重试」。',
+  'p2p.retry':'重试','p2p.no_addr':'这台手机没有给出局域网地址：请允许网页使用相机（只用来取得本机的局域网地址和扫码），再点「重试」。',
+  'p2p.addrs':'本机地址 {n} 个'
 });
 Object.assign(I18N_DICT.en,{
   create:'Create a room (play with a friend)',or_join:'Or join a friend’s room',
@@ -14717,7 +14721,11 @@ Object.assign(I18N_DICT.en,{
   'p2p.bad_code':'That isn’t a code for this game','p2p.handoff':'The reply was passed to the host page. You can close this tab.',
   'p2p.handoff_none':'No host page found — go back to it and paste this reply code under “Can’t scan?”.',
   'p2p.no_webrtc':'This browser can’t connect phones directly — practice with the bot only','p2p.restore':'Your last game was restored — tap “Invite again” so your friend can scan once more',
-  'p2p.not_ready':'Not ready yet — one moment','p2p.wait_conn':'Waiting for your friend to connect…'
+  'p2p.not_ready':'Not ready yet — one moment','p2p.wait_conn':'Waiting for your friend to connect…',
+  'p2p.wait_scan':'Waiting for the host to scan this code…','p2p.checking':'The phones are connecting to each other…',
+  'p2p.failed':'The phones couldn’t connect','p2p.fail_tips':'Try this: ① make sure both phones are on the same Wi-Fi (not one on Wi-Fi and one on mobile data); ② some routers (especially public or guest Wi-Fi) block devices from talking to each other — turn on one phone’s Personal Hotspot and join it with the other, which is the most reliable; ③ allow camera access on both phones, then tap Retry.',
+  'p2p.retry':'Retry','p2p.no_addr':'This phone didn’t give a local network address. Allow camera access (used only to get the local address and to scan), then tap Retry.',
+  'p2p.addrs':'{n} local address(es)'
 });
 
 
@@ -14734,9 +14742,12 @@ Object.assign(I18N_DICT.en,{
   '.p2pbar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:25;display:flex;gap:10px;align-items:center;background:var(--panel);border:1.5px solid var(--danger);border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}.p2pbar span{flex:1}.p2pbar .btn{min-height:38px;padding:6px 12px;font-size:14px}'+
   '.scanbox{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:20px}'+
   '.scanbox video{width:min(92vw,480px);aspect-ratio:1;object-fit:cover;border-radius:16px}.scanbox .scanframe{position:absolute;width:min(60vw,300px);aspect-ratio:1;border:3px solid #e2b24c;border-radius:16px;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-62%)}'+
-  '.scanbox p{margin:0;font-weight:700}';
+  '.scanbox p{margin:0;font-weight:700}'+
+  '.p2paddr{display:block;text-align:center;color:var(--mute);font-size:12px;margin-top:6px}.p2pst{text-align:center;font-weight:700;color:var(--gold);margin:0 0 14px}'+
+  '.p2pfail{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--danger);border-radius:14px;padding:12px;margin:0 0 14px}.p2pfail b{color:var(--danger);font-size:16px}.p2pfail span{font-size:13.5px;line-height:1.55}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 })();
+let iceSt='',iceT=null,nAddr=-1,lastOffer='';
 let mode='none',botT=null,pc=null,dc=null,inviteCode='',replyCode='',pairErr='',linkUp=false,pendingOffer='',p2pSheet='',scanner=null,wake=null;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const HAS_RTC=typeof RTCPeerConnection!=='undefined';
@@ -14783,6 +14794,15 @@ function codeFrom(text){
   if(/^[oa]~/.test(text))text='1~'+text;
   return text;
 }
+// 浏览器（iPhone 的 Safari、Chrome）只在网页拿到相机权限、而且相机开着的时候，才把本机真实的局域网地址给 WebRTC；
+// 否则只给一个“.local”的假名字（很多 Wi-Fi 下对方解析不了）或者干脆不给。所以生成邀请码 / 回复码之前先开一下相机。
+async function holdCam(){
+  if(scanner&&scanner.stream)return null;   // 正在扫码，相机已经开着
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext))return null;
+  try{return await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});}catch(e){return null;}
+}
+function dropCam(st){if(st)try{st.getTracks().forEach(x=>x.stop());}catch(e){}}
+function countAddr(code){const p=String(code||'').split('~');return p.length===6&&p[5]?p[5].split(',').length:0;}
 function waitIce(p){
   return new Promise(res=>{
     if(p.iceGatheringState==='complete')return res();
@@ -14795,6 +14815,16 @@ function newPC(){
   closePC();
   pc=new RTCPeerConnection({iceServers:[]});   // 只在局域网里直连，不用任何外部服务器
   pc.onconnectionstatechange=()=>{if(pc&&(pc.connectionState==='failed'||pc.connectionState==='closed'))linkDown();};
+  iceSt='';clearTimeout(iceT);
+  const me=pc;
+  pc.oniceconnectionstatechange=()=>{
+    if(pc!==me)return;
+    const st=me.iceConnectionState;
+    if(st==='checking'&&!linkUp){iceSt='checking';clearTimeout(iceT);iceT=setTimeout(()=>{if(pc===me&&!linkUp){iceSt='failed';render();}},20000);}   // 20 秒还没连上：算连不上
+    else if(st==='failed'&&!linkUp)iceSt='failed';
+    else if(st==='connected'||st==='completed'){iceSt='';clearTimeout(iceT);}
+    render();
+  };
   return pc;
 }
 function closePC(){
@@ -14866,15 +14896,17 @@ function onMsg(d){
   }
 }
 async function makeInvite(){
-  inviteCode='';replyCode='';pairErr='';render();
+  inviteCode='';replyCode='';pairErr='';nAddr=-1;render();
+  const cam=await holdCam();
   try{
     const p=newPC();
     wireDC(p.createDataChannel('g',{ordered:true}));
     await p.setLocalDescription(await p.createOffer());
     await waitIce(p);
-    if(pc!==p)return;
-    inviteCode=packSDP(p.localDescription.sdp,'offer');
+    if(pc!==p){dropCam(cam);return;}
+    inviteCode=packSDP(p.localDescription.sdp,'offer');nAddr=countAddr(inviteCode);
   }catch(e){pairErr='p2p.no_webrtc';}
+  dropCam(cam);
   render();
 }
 async function acceptReply(text){
@@ -14905,8 +14937,9 @@ async function joinWith(offerText){
   if(!HAS_RTC){toast(t('p2p.no_webrtc'));return;}
   let d;try{d=unpackSDP(codeFrom(offerText));}catch(e){toast(t('p2p.bad_code'));return;}
   if(d.type!=='offer'){toast(t('p2p.bad_code'));return;}
-  stopScan();
-  mode='guest';S=null;my=1;replyCode='';pendingOffer='';ui.err='';
+  const cam=(scanner&&scanner.stream)?scanner.stream:await holdCam();   // 扫码时的相机先不关，等地址收集完
+  if(scanner){scanner.stream=null;stopScan();}
+  mode='guest';S=null;my=1;replyCode='';pendingOffer='';ui.err='';nAddr=-1;lastOffer=offerText;
   if(location.hash)try{history.replaceState(null,'',pageURL());}catch(e){}
   render();
   try{
@@ -14915,9 +14948,10 @@ async function joinWith(offerText){
     await p.setRemoteDescription(d);
     await p.setLocalDescription(await p.createAnswer());
     await waitIce(p);
-    if(pc!==p)return;
-    replyCode=packSDP(p.localDescription.sdp,'answer');
+    if(pc!==p){dropCam(cam);return;}
+    replyCode=packSDP(p.localDescription.sdp,'answer');nAddr=countAddr(replyCode);
   }catch(e){mode='none';toast(t('p2p.bad_code'));}
+  dropCam(cam);
   render();
 }
 function joinRoom(){if(pendingOffer)joinWith(pendingOffer);else openScan('join');}
@@ -15025,7 +15059,7 @@ function gotScan(why,txt){
   const c=codeFrom(txt);
   if(!/^1~[oa]~/.test(c))return false;          // 不是这个游戏的码：继续扫
   SFX.play('tap');
-  if(why==='join'){if(c[2]!=='o')return false;stopScan();joinWith(c);return true;}
+  if(why==='join'){if(c[2]!=='o')return false;joinWith(c);return true;}   // 相机先别关：joinWith 收集完地址再关
   if(why==='reply'){if(c[2]!=='a')return false;acceptReply(c);return true;}
   return false;
 }
@@ -15045,10 +15079,19 @@ function lobbyHTML(){
   '<div class="err" id="err">'+esc(HAS_RTC?errText(ui.err):t('p2p.no_webrtc'))+'</div>'+
   '<button class="btn ghost full" data-do="rules">'+t('view_rules')+'</button><p class="ver">'+t('version',{v:VERSION})+'</p></main>'+sheetHTML();
 }
+function statusHTML(){   // 连接状态：正在连接 / 连不上（附原因和办法）/ 没有局域网地址
+  if(nAddr===0)return '<div class="p2pfail"><b>'+t('p2p.failed')+'</b><span>'+t('p2p.no_addr')+'</span><button class="btn full" data-do="p2pretry">'+t('p2p.retry')+'</button></div>';
+  if(iceSt==='failed')return '<div class="p2pfail"><b>'+t('p2p.failed')+'</b><span>'+t('p2p.fail_tips')+'</span><button class="btn full" data-do="p2pretry">'+t('p2p.retry')+'</button></div>';
+  if(iceSt==='checking')return '<p class="p2pst">'+t('p2p.checking')+'</p>';
+  return '';
+}
+function addrNote(){return nAddr>0?'<span class="p2paddr">'+t('p2p.addrs',{n:nAddr})+'</span>':'';}
 function pairHTML(){   // 房主：两步扫码
   if(pairErr)return '<p class="err">'+t(pairErr)+'</p>';
+  const st=statusHTML();if(st&&iceSt==='failed'||nAddr===0)return st;
   let h='<div class="p2pstep"><b>'+t('p2p.step1')+'</b><span>'+t('p2p.step1_tip')+'</span>'+
-    (inviteCode?'<div class="qrbox">'+qrSVG(inviteURL())+'</div>':'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>';
+    (inviteCode?'<div class="qrbox">'+qrSVG(inviteURL())+'</div>'+addrNote():'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>';
+  h+=st;
   h+='<div class="p2pstep"><b>'+t('p2p.step2')+'</b>'+(CAN_CAM?'<button class="btn full" data-do="scanreply"'+(inviteCode?'':' disabled')+'>'+t('p2p.scan_reply')+'</button>':'')+'</div>';
   h+='<details class="p2pman"><summary>'+t('p2p.manual')+'</summary><button class="btn ghost full" data-do="copyinv"'+(inviteCode?'':' disabled')+'>'+t('p2p.copy_invite')+'</button>'+
     '<textarea id="replyin" rows="3" placeholder="'+esc(t('p2p.paste_reply'))+'"></textarea><button class="btn full" data-do="pastereply">'+t('p2p.connect')+'</button></details>';
@@ -15068,9 +15111,9 @@ function waitHTML(){
 }
 function guestPairHTML(){   // 朋友：显示回复码，等房主扫
   return '<main class="wrap">'+topRow()+'<div class="p2pwrap"><div class="p2pstep"><b>'+t('p2p.reply_title')+'</b><span>'+t('p2p.reply_tip')+'</span>'+
-    (replyCode?'<div class="qrbox">'+qrSVG(replyURL())+'</div>':'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>'+
+    (replyCode?'<div class="qrbox">'+qrSVG(replyURL())+'</div>'+addrNote():'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>'+statusHTML()+
     '<details class="p2pman"><summary>'+t('p2p.manual')+'</summary><button class="btn ghost full" data-do="copyreply"'+(replyCode?'':' disabled')+'>'+t('p2p.copy_reply')+'</button><p class="p2pcode">'+esc(replyCode)+'</p></details>'+
-    '<p class="sub">'+t(linkUp?'p2p.connecting':'p2p.wait_conn')+'</p></div>'+
+    (iceSt?'':'<p class="sub">'+t(linkUp?'p2p.connecting':'p2p.wait_scan')+'</p>')+'</div>'+
     '<button class="btn ghost full" data-do="doleave" style="margin-top:12px">'+t('p2p.cancel')+'</button></main>';
 }
 function lostHTML(){
@@ -15120,6 +15163,7 @@ document.addEventListener('click',e=>{
     case 'pastereply':{const v=(document.getElementById('replyin')||{}).value||'';acceptReply(v);break;}
     case 'reinvite':p2pSheet='reinvite';render();makeInvite();break;
     case 'closep2p':p2pSheet='';render();break;
+    case 'p2pretry':iceSt='';if(mode==='host')makeInvite();else if(mode==='guest'&&lastOffer)joinWith(lastOffer);else render();break;
   }
 });
 // 朋友的回复码被手机相机扫开、打开了新的一页：把它交给原来的房主页面
