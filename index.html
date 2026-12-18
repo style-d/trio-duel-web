@@ -14743,7 +14743,7 @@ Object.assign(I18N_DICT.en,{
   '.p2pcode{word-break:break-all;font-size:11px;color:var(--mute);user-select:all;-webkit-user-select:all}'+
   '.p2pinv{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin:6px 0 10px;background:color-mix(in srgb,var(--gold) 12%,transparent)}.p2pinv span{color:var(--mute);font-size:13px}'+
   '.p2ptip{font-size:13px;text-align:center;margin:8px 0 0}'+
-  '.p2pbar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:25;display:flex;gap:10px;align-items:center;background:var(--panel);border:1.5px solid var(--danger);border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}.p2pbar span{flex:1}.p2pbar .btn{min-height:38px;padding:6px 12px;font-size:14px}'+
+  '.p2pbar{position:relative;margin:8px 12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1.5px solid var(--danger);border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,.35)}.p2pbar span{flex:1 1 100%}.p2pbar .btn{flex:1}.p2pbar .btn{min-height:38px;padding:6px 12px;font-size:14px}'+
   '.scanbox{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:20px}'+
   '.scanbox video{width:min(92vw,480px);aspect-ratio:1;object-fit:cover;border-radius:16px}.scanbox .scanframe{position:absolute;width:min(60vw,300px);aspect-ratio:1;border:3px solid #e2b24c;border-radius:16px;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-62%)}'+
   '.scanbox p{margin:0;font-weight:700}'+
@@ -15125,10 +15125,11 @@ function guestPairHTML(){   // 朋友：显示回复码，等房主扫
     '<button class="btn ghost full" data-do="doleave" style="margin-top:12px">'+t('p2p.cancel')+'</button></main>';
 }
 function lostHTML(){
-  if(mode==='guest'&&S&&!linkUp)return '<div class="p2pbar"><span>'+t('p2p.lost_host')+'</span><button class="btn" data-do="scanjoin2"'+(CAN_CAM?'':' disabled')+'>'+t('p2p.scan_join')+'</button></div>';
-  if(mode==='host'&&S&&S.players[1]&&!linkUp)return '<div class="p2pbar"><span>'+t('p2p.lost_guest')+'</span><button class="btn" data-do="reinvite">'+t('p2p.reinvite')+'</button></div>';
+  if(mode==='guest'&&S&&!linkUp)return '<div class="p2pbar"><span>'+t('p2p.lost_host')+'</span><button class="btn" data-do="scanjoin2"'+(CAN_CAM?'':' disabled')+'>'+t('p2p.scan_join')+'</button>'+leaveBtn()+'</div>';
+  if(mode==='host'&&S&&S.players[1]&&!linkUp)return '<div class="p2pbar"><span>'+t('p2p.lost_guest')+'</span><button class="btn" data-do="reinvite">'+t('p2p.reinvite')+'</button>'+leaveBtn()+'</div>';
   return '';
 }
+function leaveBtn(){return '<button class="btn ghost" data-do="doleave">'+t('leave_room')+'</button>';}
 function reinviteHTML(){
   if(p2pSheet!=='reinvite')return '';
   return '<div class="sheet" data-do="closep2p"><div class="in" data-stop="1"><h2>'+t('p2p.reinvite_title')+'</h2>'+pairHTML()+'<button class="btn ghost full" data-do="closep2p" style="margin-top:10px">'+t('p2p.close')+'</button></div></div>';
@@ -15144,8 +15145,10 @@ function render(){
     const vid=document.getElementById('scanv');
     $app.innerHTML=guestPairHTML();
   }else renderInner();
-  const extra=lostHTML()+reinviteHTML();
-  if(extra)$app.insertAdjacentHTML('beforeend',extra);
+  const bar=lostHTML();   // 断线提示条放在顶栏下面（页面里），不再浮在顶栏上挡住设置按钮
+  if(bar){const top=$app.querySelector('.top');if(top)top.insertAdjacentHTML('afterend',bar);else $app.insertAdjacentHTML('afterbegin',bar);}
+  const sh=reinviteHTML();
+  if(sh)$app.insertAdjacentHTML('beforeend',sh);
   if(scanner&&!document.getElementById('scanbox')){
     document.body.insertAdjacentHTML('beforeend',scanHTML());
     if(scanner.stream){const v=document.getElementById('scanv');v.srcObject=scanner.stream;v.play().catch(()=>{});}
