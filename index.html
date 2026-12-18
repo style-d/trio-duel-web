@@ -14683,14 +14683,14 @@ function renderInner(){
    - 和机器人练习完全在本地运行。 */
 Object.assign(I18N_DICT.zh,{
   create:'创建房间（和朋友玩）',or_join:'或者加入朋友的房间',
-  'p2p.scan_join':'扫码加入','p2p.scan_join_tip':'也可以直接用手机自带的相机扫朋友屏幕上的二维码。',
+  'p2p.scan_join':'扫码加入','p2p.scan_join_tip':'也可以直接点朋友发来的邀请链接，或者用手机自带的相机扫他屏幕上的二维码。',
   'p2p.invited':'收到了朋友的邀请','p2p.invited_tip':'填好昵称，点「加入」。',
   'p2p.join':'加入','p2p.cancel':'取消',
-  'p2p.step1':'① 让朋友用手机相机扫这个码','p2p.step1_tip':'两台手机要连同一个 Wi-Fi。',
-  'p2p.step2':'② 朋友的屏幕上会出现一个码，点下面扫它','p2p.scan_reply':'扫朋友的码',
+  'p2p.step1':'① 把邀请发给朋友：让他扫码，或者复制下面的链接发给他','p2p.step1_tip':'两台手机要连同一个 Wi-Fi。',
+  'p2p.step2':'② 朋友那边会出现一个回复：扫他屏幕上的码，或者把他发回来的回复粘贴在下面','p2p.scan_reply':'扫朋友的码',
   'p2p.manual':'没法扫码？','p2p.copy_invite':'复制邀请链接','p2p.paste_reply':'把朋友发来的回复码粘贴在这里','p2p.connect':'连接',
   'p2p.copied':'已复制','p2p.copy_fail':'复制失败，请长按文字手动复制',
-  'p2p.reply_title':'让房主扫这个码','p2p.reply_tip':'房主扫完以后会自动连上。','p2p.copy_reply':'复制回复码',
+  'p2p.reply_title':'把回复发给房主','p2p.reply_tip':'让房主扫这个码，或者复制下面的链接发给房主，房主粘贴后就连上了。','p2p.copy_reply':'复制回复链接',
   'p2p.preparing':'正在准备…','p2p.connecting':'正在连接…','p2p.connected':'已连接',
   'p2p.lost_host':'和房主的连接断了。请房主点「重新邀请」，你再扫一次码。','p2p.lost_guest':'和朋友的连接断了',
   'p2p.reinvite':'重新邀请','p2p.reinvite_title':'重新邀请朋友','p2p.close':'关闭',
@@ -14702,18 +14702,20 @@ Object.assign(I18N_DICT.zh,{
   'p2p.wait_scan':'等房主扫这个码…','p2p.checking':'两台手机正在互相连接…',
   'p2p.failed':'两台手机连不上','p2p.fail_tips':'试试：① 确认两台手机连的是同一个 Wi-Fi（不是一个 Wi-Fi、一个移动数据）；② 有的路由器（尤其是公共 Wi-Fi、访客网络）不让设备之间互相连接——换成一台手机开「个人热点」，另一台连上它，最稳；③ 两边都允许网页使用相机后，点「重试」。',
   'p2p.retry':'重试','p2p.no_addr':'这台手机没有给出局域网地址：请允许网页使用相机（只用来取得本机的局域网地址和扫码），再点「重试」。',
-  'p2p.addrs':'本机地址 {n} 个'
+  'p2p.addrs':'本机地址 {n} 个',
+  'p2p.share':'发给朋友','p2p.share_inv':'来玩三段比大小！点这个链接加入我的房间：','p2p.share_rep':'这是我的回复，复制粘贴到游戏里：',
+  'p2p.paste_inv':'粘贴邀请链接'
 });
 Object.assign(I18N_DICT.en,{
   create:'Create a room (play with a friend)',or_join:'Or join a friend’s room',
-  'p2p.scan_join':'Scan to join','p2p.scan_join_tip':'You can also scan the QR code on your friend’s screen with your phone’s camera app.',
+  'p2p.scan_join':'Scan to join','p2p.scan_join_tip':'You can also just open the invite link your friend sent, or scan the QR code on their screen with your camera app.',
   'p2p.invited':'You have an invitation','p2p.invited_tip':'Enter your nickname and tap Join.',
   'p2p.join':'Join','p2p.cancel':'Cancel',
-  'p2p.step1':'① Have your friend scan this code with their camera','p2p.step1_tip':'Both phones must be on the same Wi-Fi.',
-  'p2p.step2':'② A code appears on your friend’s screen — scan it','p2p.scan_reply':'Scan friend’s code',
+  'p2p.step1':'① Send the invite: your friend scans this code, or copy the link below and send it','p2p.step1_tip':'Both phones must be on the same Wi-Fi.',
+  'p2p.step2':'② Your friend gets a reply: scan the code on their screen, or paste the reply they send you below','p2p.scan_reply':'Scan friend’s code',
   'p2p.manual':'Can’t scan?','p2p.copy_invite':'Copy invite link','p2p.paste_reply':'Paste your friend’s reply code here','p2p.connect':'Connect',
   'p2p.copied':'Copied','p2p.copy_fail':'Couldn’t copy — long-press the text to copy it',
-  'p2p.reply_title':'Let the host scan this code','p2p.reply_tip':'You’ll connect as soon as the host scans it.','p2p.copy_reply':'Copy reply code',
+  'p2p.reply_title':'Send the reply to the host','p2p.reply_tip':'Let the host scan this code, or copy the link below and send it — you’ll connect once the host pastes it.','p2p.copy_reply':'Copy reply link',
   'p2p.preparing':'Preparing…','p2p.connecting':'Connecting…','p2p.connected':'Connected',
   'p2p.lost_host':'Lost the connection to the host. Ask the host to tap “Invite again” and scan once more.','p2p.lost_guest':'Lost the connection to your friend',
   'p2p.reinvite':'Invite again','p2p.reinvite_title':'Invite your friend again','p2p.close':'Close',
@@ -14725,7 +14727,9 @@ Object.assign(I18N_DICT.en,{
   'p2p.wait_scan':'Waiting for the host to scan this code…','p2p.checking':'The phones are connecting to each other…',
   'p2p.failed':'The phones couldn’t connect','p2p.fail_tips':'Try this: ① make sure both phones are on the same Wi-Fi (not one on Wi-Fi and one on mobile data); ② some routers (especially public or guest Wi-Fi) block devices from talking to each other — turn on one phone’s Personal Hotspot and join it with the other, which is the most reliable; ③ allow camera access on both phones, then tap Retry.',
   'p2p.retry':'Retry','p2p.no_addr':'This phone didn’t give a local network address. Allow camera access (used only to get the local address and to scan), then tap Retry.',
-  'p2p.addrs':'{n} local address(es)'
+  'p2p.addrs':'{n} local address(es)',
+  'p2p.share':'Send to friend','p2p.share_inv':'Play Trio Duel with me! Open this link to join my room:','p2p.share_rep':'Here’s my reply — copy and paste it into the game:',
+  'p2p.paste_inv':'Paste invite link'
 });
 
 
@@ -14735,7 +14739,7 @@ Object.assign(I18N_DICT.en,{
   '.qrbox{background:#fff;border-radius:14px;padding:10px;margin:6px auto 0;width:min(78vw,300px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}'+
   '.qrbox.wait{color:#46646a;font-weight:700}.qr{width:100%;height:100%;display:block}'+
   '.p2pman{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px}.p2pman summary{cursor:pointer;font-weight:700;color:var(--mute);min-height:30px;display:flex;align-items:center}'+
-  '.p2pman .btn{margin-top:8px}.p2pman textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink)}'+
+  '.p2pman .btn{margin-top:8px}.p2pman textarea,.p2pstep textarea{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink)}'+
   '.p2pcode{word-break:break-all;font-size:11px;color:var(--mute);user-select:all;-webkit-user-select:all}'+
   '.p2pinv{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin:6px 0 10px;background:color-mix(in srgb,var(--gold) 12%,transparent)}.p2pinv span{color:var(--mute);font-size:13px}'+
   '.p2ptip{font-size:13px;text-align:center;margin:8px 0 0}'+
@@ -14743,6 +14747,7 @@ Object.assign(I18N_DICT.en,{
   '.scanbox{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;padding:20px}'+
   '.scanbox video{width:min(92vw,480px);aspect-ratio:1;object-fit:cover;border-radius:16px}.scanbox .scanframe{position:absolute;width:min(60vw,300px);aspect-ratio:1;border:3px solid #e2b24c;border-radius:16px;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-62%)}'+
   '.scanbox p{margin:0;font-weight:700}'+
+  '.row #invin{flex:3;font-size:15px}.row #invin+.btn{flex:1}.p2plink{max-height:4.6em;overflow:auto;margin:8px 0 0;user-select:all;-webkit-user-select:all}.p2pbtns{display:flex;gap:8px;margin-top:8px}.p2pbtns .btn{flex:1}.p2pstep textarea{margin-top:8px}'+
   '.p2paddr{display:block;text-align:center;color:var(--mute);font-size:12px;margin-top:6px}.p2pst{text-align:center;font-weight:700;color:var(--gold);margin:0 0 14px}'+
   '.p2pfail{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--danger);border-radius:14px;padding:12px;margin:0 0 14px}.p2pfail b{color:var(--danger);font-size:16px}.p2pfail span{font-size:13.5px;line-height:1.55}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -15076,6 +15081,7 @@ function lobbyHTML(){
   '<div class="or">'+t('or_join')+'</div>'+
   (CAN_CAM?'<button class="btn full" data-do="scanjoin"'+(HAS_RTC?'':' disabled')+'>'+t('p2p.scan_join')+'</button>':'')+
   '<p class="sub p2ptip">'+t('p2p.scan_join_tip')+'</p>'+
+  '<div class="row"><input type="text" id="invin" placeholder="'+esc(t('p2p.paste_inv'))+'" autocomplete="off"><button class="btn" data-do="pasteinv"'+(HAS_RTC?'':' disabled')+'>'+t('p2p.join')+'</button></div>'+
   '<div class="err" id="err">'+esc(HAS_RTC?errText(ui.err):t('p2p.no_webrtc'))+'</div>'+
   '<button class="btn ghost full" data-do="rules">'+t('view_rules')+'</button><p class="ver">'+t('version',{v:VERSION})+'</p></main>'+sheetHTML();
 }
@@ -15085,16 +15091,19 @@ function statusHTML(){   // 连接状态：正在连接 / 连不上（附原因�
   if(iceSt==='checking')return '<p class="p2pst">'+t('p2p.checking')+'</p>';
   return '';
 }
+function linkBox(url,copyK,shareK){   // 二维码下面：链接文字 + 复制 + 发送（手机的分享菜单，可以直接发到聊天软件）
+  return '<p class="p2pcode p2plink">'+esc(url)+'</p><div class="p2pbtns"><button class="btn ghost" data-do="'+copyK+'">'+t('p2p.copy_invite'.replace('invite',copyK==='copyinv'?'invite':'reply'))+'</button>'+
+    (navigator.share?'<button class="btn" data-do="'+shareK+'">'+t('p2p.share')+'</button>':'')+'</div>';
+}
 function addrNote(){return nAddr>0?'<span class="p2paddr">'+t('p2p.addrs',{n:nAddr})+'</span>':'';}
 function pairHTML(){   // 房主：两步扫码
   if(pairErr)return '<p class="err">'+t(pairErr)+'</p>';
   const st=statusHTML();if(st&&iceSt==='failed'||nAddr===0)return st;
   let h='<div class="p2pstep"><b>'+t('p2p.step1')+'</b><span>'+t('p2p.step1_tip')+'</span>'+
-    (inviteCode?'<div class="qrbox">'+qrSVG(inviteURL())+'</div>'+addrNote():'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>';
+    (inviteCode?'<div class="qrbox">'+qrSVG(inviteURL())+'</div>'+addrNote()+linkBox(inviteURL(),'copyinv','shareinv'):'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>';
   h+=st;
-  h+='<div class="p2pstep"><b>'+t('p2p.step2')+'</b>'+(CAN_CAM?'<button class="btn full" data-do="scanreply"'+(inviteCode?'':' disabled')+'>'+t('p2p.scan_reply')+'</button>':'')+'</div>';
-  h+='<details class="p2pman"><summary>'+t('p2p.manual')+'</summary><button class="btn ghost full" data-do="copyinv"'+(inviteCode?'':' disabled')+'>'+t('p2p.copy_invite')+'</button>'+
-    '<textarea id="replyin" rows="3" placeholder="'+esc(t('p2p.paste_reply'))+'"></textarea><button class="btn full" data-do="pastereply">'+t('p2p.connect')+'</button></details>';
+  h+='<div class="p2pstep"><b>'+t('p2p.step2')+'</b>'+(CAN_CAM?'<button class="btn full" data-do="scanreply"'+(inviteCode?'':' disabled')+'>'+t('p2p.scan_reply')+'</button>':'')+
+    '<textarea id="replyin" rows="3" placeholder="'+esc(t('p2p.paste_reply'))+'"></textarea><button class="btn'+(CAN_CAM?' ghost':'')+' full" data-do="pastereply"'+(inviteCode?'':' disabled')+'>'+t('p2p.connect')+'</button></div>';
   return h;
 }
 function waitHTML(){
@@ -15111,8 +15120,7 @@ function waitHTML(){
 }
 function guestPairHTML(){   // 朋友：显示回复码，等房主扫
   return '<main class="wrap">'+topRow()+'<div class="p2pwrap"><div class="p2pstep"><b>'+t('p2p.reply_title')+'</b><span>'+t('p2p.reply_tip')+'</span>'+
-    (replyCode?'<div class="qrbox">'+qrSVG(replyURL())+'</div>'+addrNote():'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>'+statusHTML()+
-    '<details class="p2pman"><summary>'+t('p2p.manual')+'</summary><button class="btn ghost full" data-do="copyreply"'+(replyCode?'':' disabled')+'>'+t('p2p.copy_reply')+'</button><p class="p2pcode">'+esc(replyCode)+'</p></details>'+
+    (replyCode?'<div class="qrbox">'+qrSVG(replyURL())+'</div>'+addrNote()+linkBox(replyURL(),'copyreply','sharerep'):'<div class="qrbox wait">'+t('p2p.preparing')+'</div>')+'</div>'+statusHTML()+
     (iceSt?'':'<p class="sub">'+t(linkUp?'p2p.connecting':'p2p.wait_scan')+'</p>')+'</div>'+
     '<button class="btn ghost full" data-do="doleave" style="margin-top:12px">'+t('p2p.cancel')+'</button></main>';
 }
@@ -15144,6 +15152,10 @@ function render(){
   }
   decorate();placeHint();
 }
+async function shareLink(text,url){
+  try{await navigator.share({text:text+'\n'+url});}
+  catch(e){if(e&&e.name!=='AbortError')copyText(url);}
+}
 async function copyText(s){
   try{await navigator.clipboard.writeText(s);toast(t('p2p.copied'));}
   catch(e){toast(t('p2p.copy_fail'));}
@@ -15159,7 +15171,10 @@ document.addEventListener('click',e=>{
     case 'scanreply':openScan('reply');break;
     case 'stopscan':stopScan();render();break;
     case 'copyinv':copyText(inviteURL());break;
-    case 'copyreply':copyText(replyCode);break;
+    case 'copyreply':copyText(replyURL());break;
+    case 'shareinv':shareLink(t('p2p.share_inv'),inviteURL());break;
+    case 'sharerep':shareLink(t('p2p.share_rep'),replyURL());break;
+    case 'pasteinv':{const v=(document.getElementById('invin')||{}).value||'';const c=codeFrom(v);if(/^1~o~/.test(c))joinWith(c);else toast(t('p2p.bad_code'));break;}
     case 'pastereply':{const v=(document.getElementById('replyin')||{}).value||'';acceptReply(v);break;}
     case 'reinvite':p2pSheet='reinvite';render();makeInvite();break;
     case 'closep2p':p2pSheet='';render();break;
