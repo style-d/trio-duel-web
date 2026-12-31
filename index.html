@@ -339,7 +339,7 @@ const ORD = { A: 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9':
 const HAND_START = 7;   // 初始手牌数 = 初始手牌上限
 const MIN_LIMIT = 3;
 const MIN_HAND = HAND_START; // 回合结束后，每人的手牌至少补到这个数
-const VERSION = 'v39';  // 版本号：页面首页和服务器启动信息里都会显示，用来确认运行的是不是最新文件
+const VERSION = 'v40';  // 版本号：页面首页和服务器启动信息里都会显示，用来确认运行的是不是最新文件
 const ROUNDS = 10;      // 两副牌：共 10 回合，第 10 回合是决战
 const ONE_DECK_ROUNDS = 6;   // 一副牌：共 6 回合，第 6 回合是决战（牌堆不洗牌：决战开始时牌堆只剩约 5 张，决战一旦打平，牌堆不够摸，直接判平局；5 回合则最少剩 10 张）
 function roundsFor(decks) { return decks === 1 ? ONE_DECK_ROUNDS : ROUNDS; }
@@ -429,11 +429,19 @@ function visEff(sl) {
 }
 // K：毁掉对手同一阶段（同一位置）的牌：点数牌不计分，功能牌作废。两张 K 在同一位置互相毁掉。
 // effs[p][s] 是该位置起作用的牌（没有则 null），bases[p][s] 是该位置实际有没有牌（Q 被毁时 effs 为空，但 bases 有牌，也算被毁）。
-function killedFlags(effs, bases) {
+// 替身（J）躲开 K：打了 J 的位置不会被 K 毁掉，换上来的牌照常计分、照常生效（换上来的是 K 也照样能毁对手）。
+// safe[p][s] 为 true 的位置不会被毁（用 jSafe(slot) 算；不传就和以前一样）。
+function jSafe(sl) { return !!(sl && sl.c && sl.c.r === 'J'); }
+function safeFlags(slots, n) {
+  const f = { 0: [], 1: [] };
+  for (const p of [0, 1]) for (let s = 0; s < n; s++) f[p].push(jSafe(slots[p][s]));
+  return f;
+}
+function killedFlags(effs, bases, safe) {
   bases = bases || effs;
   const n = Math.max(effs[0].length, effs[1].length);
   const k = { 0: [], 1: [] };
-  for (const p of [0, 1]) for (let s = 0; s < n; s++) { const o = effs[1 - p][s]; k[p].push(!!(o && o.r === 'K' && bases[p][s])); }
+  for (const p of [0, 1]) for (let s = 0; s < n; s++) { const o = effs[1 - p][s]; k[p].push(!!(o && o.r === 'K' && bases[p][s] && !(safe && safe[p][s]))); }
   return k;
 }
 // Q 可以复制的牌：场上已经翻开的所有牌（对手的、前面阶段的，被 K 毁掉的也可以），
@@ -533,7 +541,8 @@ function outRound(S, out) {
 function afterReveal(S) {
   const s = S.stage;
   const b = [baseOf(S.slots[0][s]), baseOf(S.slots[1][s])];
-  const dead1 = [!!(b[0] && b[1] && b[1].r === 'K'), !!(b[1] && b[0] && b[0].r === 'K')];   // 原本就是 K 的才算（复制品在后面）
+  const sf = [jSafe(S.slots[0][s]), jSafe(S.slots[1][s])];   // 替身躲开 K
+  const dead1 = [!!(b[0] && b[1] && b[1].r === 'K' && !sf[0]), !!(b[1] && b[0] && b[0].r === 'K' && !sf[1])];   // 原本就是 K 的才算（复制品在后面）
   const who = [];
   for (const p of [0, 1]) {
     if (!(b[p] && b[p].r === 'Q') || dead1[p]) continue;
@@ -546,7 +555,8 @@ function finishStage(S) {
   const s = S.stage;
   const e = [effOf(S.slots[0][s]), effOf(S.slots[1][s])];
   const b = [baseOf(S.slots[0][s]), baseOf(S.slots[1][s])];
-  const dead = [!!(e[1] && e[1].r === 'K' && b[0]), !!(e[0] && e[0].r === 'K' && b[1])];
+  const sf = [jSafe(S.slots[0][s]), jSafe(S.slots[1][s])];   // 替身躲开 K
+  const dead = [!!(e[1] && e[1].r === 'K' && b[0] && !sf[0]), !!(e[0] && e[0].r === 'K' && b[1] && !sf[1])];
   let nAce = 0, nJoker = 0;
   for (const p of [0, 1]) if (e[p] && !dead[p]) { if (e[p].r === 'A') nAce++; if (e[p].r === 'S' || e[p].r === 'B') nJoker++; }
   if (dead[0] || dead[1]) logp(S, 'kill', { s: s + 1 });
@@ -570,7 +580,7 @@ function resolveRound(S, out) {
     effs[p].push(effOf(sl)); bases[p].push(baseOf(sl));
     for (const c of [sl.c, sl.rep]) if (c) { S.pool.push(c); S.played[p].push(c); }
   }
-  const killed = killedFlags(effs, bases);
+  const killed = killedFlags(effs, bases, safeFlags(S.slots, Math.max(effs[0].length, effs[1].length)));
   for (const p of [0, 1]) {
     const alive = [];
     effs[p].forEach((e, s) => { if (e && !killed[p][s]) alive.push(e); });
@@ -836,7 +846,7 @@ function aliveSoFar(S, p) {
   for (let s = 0; s < S.stage; s++) {
     const e = effOf(S.slots[p][s]); if (!e) continue;
     const o = visEff(S.slots[1 - p][s]);
-    if (o && o.r === 'K') continue;
+    if (o && o.r === 'K' && !jSafe(S.slots[p][s])) continue;
     out.push(e);
   }
   return out;
@@ -846,7 +856,7 @@ function knownDiff(S, p) { // 目前已翻开的牌里，我的总分减对手�
   const opp = [];
   for (let s = 0; s < S.stage; s++) {
     const e = visEff(S.slots[1 - p][s]); if (!e) continue;
-    const m = visEff(S.slots[p][s]); if (m && m.r === 'K') continue;
+    const m = visEff(S.slots[p][s]); if (m && m.r === 'K' && !jSafe(S.slots[1 - p][s])) continue;
     opp.push(e);
   }
   return calc(mine).total - calc(opp).total;
@@ -900,7 +910,7 @@ function botRep(S, p) {
   // 补完以后手里的牌还要打完后面 r 个阶段：能打完的补法优先；都打不完就随便补
   const keepsGoing = c => handSlack(all.filter(x => x !== c), r) >= 0;
   const ok = all.filter(keepsGoing), pool = ok.length ? ok : all;
-  if (oe && oe.r === 'K') return pool.slice().sort((a, b) => utility(a) - utility(b))[0]; // 会被 K 毁掉，放最没用的牌（J 也行）
+  // 对手这一阶段出的是 K 也没关系：替身躲开 K，补上来的牌照常计分
   const nonJ = pool.filter(c => c.r !== 'J'), h = nonJ.length ? nonJ : pool;   // 优先用点数 / 功能牌；打不完或者只剩 J 就用 J 补（把 J 打掉）
   let best = null, bs = -Infinity;
   for (const c of h) {
@@ -952,7 +962,7 @@ function botAct(S, p) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { handSlack, fiveSuit, recordGame, tieRetakeCards, roundsFor, ONE_DECK_ROUNDS, targetsFor, baseOf, visBase, VERSION, SUIT, ORD, HAND_START, MIN_HAND, MIN_LIMIT, ROUNDS, RULES, ensureMin, tieConsume, playedCount, stagesFor, pickable, killedFlags, visEff, two, shuffle, mkDeck, val, suitMult, calc, effOf, newState, logp, nm, drawCards, setup, act, apply, run, botAct, utility };
+  module.exports = { jSafe, safeFlags, handSlack, fiveSuit, recordGame, tieRetakeCards, roundsFor, ONE_DECK_ROUNDS, targetsFor, baseOf, visBase, VERSION, SUIT, ORD, HAND_START, MIN_HAND, MIN_LIMIT, ROUNDS, RULES, ensureMin, tieConsume, playedCount, stagesFor, pickable, killedFlags, visEff, two, shuffle, mkDeck, val, suitMult, calc, effOf, newState, logp, nm, drawCards, setup, act, apply, run, botAct, utility };
 }
 
 </script>
@@ -1034,8 +1044,8 @@ const I18N_DICT = {
     'rules.r3': '回合结束比总分，大者胜。点数牌 2–10 按面值计分；功能牌（A、J、Q、K、小怪、大怪）不计分。',
     'rules.r3b': '<b>同花</b>：你本回合生效的牌（没被 K 毁掉的）里，只要有三张是同一花色，总分 ×2。Q 的复制品按被复制那张牌的花色算，大小怪没有花色。',
     'rules.rq': '<b>Q</b>：复制场上任意一张牌（对手的、前面阶段的，被 K 毁掉的也可以），复制品就放在 Q 的位置，按被复制的牌计分，并产生它的效果（A、小怪、大怪、K 都可以复制）。处理顺序是 J → K → Q：J 先替换；被同阶段对手的 K 毁掉的 Q 失去复制功能（K 的优先级高于 Q）；然后 Q 才复制。同一阶段的 Q 不能互相复制；场上没有可复制的牌时，Q 不起作用。',
-    'rules.r4': '<b>J</b>：作为替身占一个位置，对方翻牌后，你再从手牌选一张牌补上，补的牌可以是 J（所以手里只剩 J 的时候，也能把 J 一张张打掉）。J 本身不计分。',
-    'rules.r5': '<b>K</b>：毁掉对手同一阶段的牌：点数牌不计分，功能牌作废。双方的 K 在同一阶段会互相毁掉。',
+    'rules.r4': '<b>J</b>：作为替身占一个位置，对方翻牌后，你再从手牌选一张牌补上，补的牌可以是 J（所以手里只剩 J 的时候，也能把 J 一张张打掉）。J 本身不计分。<b>替身会躲开 K</b>：对手在同一阶段出 K 也毁不掉 J 的位置，换上来的牌照常计分、照常生效。',
+    'rules.r5': '<b>K</b>：毁掉对手同一阶段的牌：点数牌不计分，功能牌作废。双方的 K 在同一阶段会互相毁掉。毁不掉 J（替身）的位置。',
     'rules.r6': '<b>A</b>：出现的那一刻，规则立刻变成总分小者获胜；之后某个阶段再出现 A，又会反转回来。以回合结束时的规则为准。',
     'rules.r7': '<b>小怪、大怪</b>：功能完全一样。出现的那一刻，双方立刻互换手上的牌。同一阶段双方都出这种牌则互相抵消。',
     'rules.r8': '被 K 毁掉的 A、小怪、大怪不会生效。功能牌（A、J、Q、K、小怪、大怪）打出后都是一次性的。',
@@ -1066,9 +1076,9 @@ const I18N_DICT = {
     'rules.fm_stack': '<b>决战同花</b>：决战里你生效的五张牌（没被 K 毁掉的）全是同一花色，总分 ×{n}，并且和三张同花 ×2 相乘。大小怪没有花色，Q 的复制品按被复制的牌算。',
     'hint.close': '关闭提示',
     'hint.A': '翻开后规则立刻反转：总分小的赢。之后再出现一张 A，又会反转回来。A 本身不计分。',
-    'hint.J': '先占一个位置，对手翻牌后，你再从手牌里选一张牌补上（J 也可以）。J 本身不计分，补上的点数牌照常计分。',
+    'hint.J': '先占一个位置，对手翻牌后，你再从手牌里选一张牌补上（J 也可以）。J 本身不计分，补上的点数牌照常计分。替身会躲开 K：对手同一阶段的 K 毁不掉补上来的牌。',
     'hint.Q': '翻开后，选场上任意一张牌复制到 Q 的位置，按被复制的牌计分，并产生它的效果。如果同一阶段被对手的 K 毁掉，Q 就失效。',
-    'hint.K': '毁掉对手同一阶段（同一位置）的牌：点数牌不计分，功能牌作废。两张 K 互相毁掉。K 本身不计分。',
+    'hint.K': '毁掉对手同一阶段（同一位置）的牌：点数牌不计分，功能牌作废。两张 K 互相毁掉。毁不掉替身（J）补上来的牌。K 本身不计分。',
     'hint.S': '翻开后，双方立刻互换手牌。同一阶段双方都出小怪或大怪，互相抵消。',
     'hint.B': '翻开后，双方立刻互换手牌。同一阶段双方都出小怪或大怪，互相抵消。',
     'rules.fin_tie': '决战打平时，同样双方打出的牌全部消耗、各自{refill}，然后再打一轮决战，直到分出胜负。',
@@ -1185,8 +1195,8 @@ const I18N_DICT = {
     'rules.r3': 'At the end of the round, the higher total wins. Number cards 2–10 score their face value; special cards (A, J, Q, K, Jokers) score nothing.',
     'rules.r3b': '<b>Suit bonus</b>: if three of your cards that count this round (not destroyed by a K) share the same suit, your total ×2. A copy made by a Q uses the suit of the card it copied; jokers have no suit.',
     'rules.rq': '<b>Q</b>: copies any one card on the table (the opponent’s, earlier stages’, and even cards a K has destroyed). The copy sits in the Q’s slot, scores like the copied card and triggers its effect (A, Jokers and K can all be copied). Order: J → K → Q. A J is filled in first; a Q destroyed by a K in the same stage loses its power (K beats Q); then the Q copies. Two Qs in the same stage can’t copy each other, and a Q does nothing if there is nothing to copy.',
-    'rules.r4': '<b>J</b>: takes a blank slot. Once the opponent’s card is revealed, you fill the slot with any card from your hand — a J works too, so a hand of only Js can still be played out. The J itself scores nothing.',
-    'rules.r5': '<b>K</b>: destroys the opponent’s card in the same stage — a number card scores nothing, a special card is voided. Two Ks in the same stage destroy each other.',
+    'rules.r4': '<b>J</b>: takes a blank slot. Once the opponent’s card is revealed, you fill the slot with any card from your hand — a J works too, so a hand of only Js can still be played out. The J itself scores nothing. <b>A J dodges the K</b>: an opponent’s K in the same stage can’t destroy a J’s slot, so the card you fill in scores and works as usual.',
+    'rules.r5': '<b>K</b>: destroys the opponent’s card in the same stage — a number card scores nothing, a special card is voided. Two Ks in the same stage destroy each other. A K can’t destroy a J’s slot.',
     'rules.r6': '<b>Ace (A)</b>: the moment it appears, the rule flips to “lower total wins”. If another Ace shows up in a later stage, it flips back. The rule at the end of the round counts.',
     'rules.r7': '<b>Jokers</b> (gray and red) work exactly the same: the moment one appears, both players swap hands. If both play one in the same stage, they cancel out.',
     'rules.r8': 'An Ace or a Joker destroyed by a K has no effect. Special cards (A, J, Q, K, Jokers) are single-use once played.',
@@ -1217,9 +1227,9 @@ const I18N_DICT = {
     'rules.fm_stack': '<b>Finale suit bonus</b>: if all five of your cards that count in the finale (not destroyed by a K) are the same suit, your total ×{n}, multiplied with the three-of-a-suit ×2. Jokers have no suit, and a Q’s copy counts as the card it copied.',
     'hint.close': 'Close tip',
     'hint.A': 'Once revealed, the rule flips: the lower total wins. Another A flips it back. An A scores nothing itself.',
-    'hint.J': 'Takes a slot first. After the opponent’s card is revealed, you fill it with any card from your hand (a J works too). The J scores nothing; a number card you fill in scores as usual.',
+    'hint.J': 'Takes a slot first. After the opponent’s card is revealed, you fill it with any card from your hand (a J works too). The J scores nothing; a number card you fill in scores as usual. A J dodges the K: an opponent’s K in the same stage can’t destroy the card you fill in.',
     'hint.Q': 'Once revealed, pick any card on the table and copy it into the Q’s slot. It scores like the copied card and triggers its effect. If an opponent’s K destroys the Q in the same stage, the Q does nothing.',
-    'hint.K': 'Destroys the opponent’s card in the same stage (the same slot): a number card scores nothing, a special card is voided. Two Ks destroy each other. A K scores nothing itself.',
+    'hint.K': 'Destroys the opponent’s card in the same stage (the same slot): a number card scores nothing, a special card is voided. Two Ks destroy each other. It can’t destroy a card filled into a J’s slot. A K scores nothing itself.',
     'hint.S': 'Once revealed, both players swap hands immediately. If both play a Joker in the same stage, they cancel out.',
     'hint.B': 'Once revealed, both players swap hands immediately. If both play a Joker in the same stage, they cancel out.',
     'rules.fin_tie': 'A tied finale works the same way: all played cards are spent and each player {refill}, then another finale round is played, until someone wins.',
@@ -14387,7 +14397,7 @@ let PK={};   // Q 复制时，场上可以点选的位置
 function computeKV(){
   const effs={0:[],1:[]},bases={0:[],1:[]};
   for(const p of [0,1])for(let s=0;s<S.nst;s++){effs[p].push(visEff(S.slots[p][s]));bases[p].push(visBase(S.slots[p][s]));}
-  KV=killedFlags(effs,bases);
+  KV=killedFlags(effs,bases,safeFlags(S.slots,S.nst));
 }
 // 结算时（双方确认之前）：赢家要拿走的点数牌标出来，两边都看得见；不回收的牌（功能牌、被摧毁的牌）调暗
 function takeState(p,s){
